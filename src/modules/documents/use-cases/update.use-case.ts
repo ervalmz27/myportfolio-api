@@ -1,9 +1,7 @@
-import { tokenGenerate } from '@point-hub/express-utils'
 import type { ISchemaValidation } from '@point-hub/papi'
 
 import { type IAuth } from '@/modules/users/interface'
 import type { UniqueValidation } from '@/utils/unique-validation'
-import { uploadFile } from '@/utils/upload'
 
 import { DocumentEntity } from '../entity'
 import type { IUpdateDocumentRepository } from '../repositories/update.repository'
@@ -68,14 +66,6 @@ export class UpdateDocumentUseCase {
     await deps.uniqueValidation.handle('documents', { code: { $regex: input.data.code, $options: 'i' } }, input._id)
     await deps.schemaValidation(input.data, updateValidation)
     // 2. define entity
-    const mimeTypesMap = {
-      'image/jpeg': 'jpg',
-      'image/jpg': 'jpg',
-      'image/png': 'png',
-      'image/gif': 'gif',
-      'application/pdf': 'pdf',
-    }
-
     const documentEntity = new DocumentEntity({
       code: input.data.code,
       name: input.data.name,
@@ -94,41 +84,8 @@ export class UpdateDocumentUseCase {
       updated_at: new Date(),
     })
 
-    const coverFile = input.files.find((f) => f.fieldname === 'cover')
-    if (coverFile) {
-      const coverMimeType = coverFile.mimetype
-      const cover = `cover-${tokenGenerate()}.${mimeTypesMap[coverFile.mimetype as unknown as keyof typeof mimeTypesMap]}`
-      documentEntity.data.cover = cover
-      documentEntity.data.cover_mime = coverMimeType
-      await uploadFile(`${cover}`, coverFile.buffer)
-    }
-    console.log(input.files)
-    const documentFiles = input.files.filter((f) => f.fieldname === 'new_files[]')
-    const newFiles = []
-    console.log(documentFiles)
-    if (documentFiles) {
-      for (const documentFile of documentFiles) {
-        const documentMimeType = documentFile.mimetype
-        const document = `document-${tokenGenerate()}.${mimeTypesMap[documentFile.mimetype as unknown as keyof typeof mimeTypesMap]}`
-        newFiles.push({
-          document: document,
-          document_mime: documentMimeType,
-        })
-        await uploadFile(`${document}`, documentFile.buffer)
-      }
-    }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const keepFiles = input.data.document_files.map((doc: any) => doc.name)
-
-    console.log(input.data)
     // 3. database operation
-    const response = await deps.updateDocumentRepository.handle(
-      input._id,
-      documentEntity.data,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      newFiles as any,
-      keepFiles as string[],
-    )
+    const response = await deps.updateDocumentRepository.handle(input._id, documentEntity.data)
     // 4. output
     return {
       matched_count: response.matched_count,

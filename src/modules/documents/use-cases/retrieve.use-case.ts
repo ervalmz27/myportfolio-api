@@ -1,5 +1,4 @@
 import type { IAuthLookup } from '@/modules/users/interface'
-import { getFile } from '@/utils/upload'
 
 import { type IRetrieveDocumentRepository } from '../repositories/retrieve.repository'
 
@@ -18,10 +17,6 @@ interface IOption {
 
 export interface IOutput {
   _id: string
-  cover: string
-  cover_mime: string
-  cover_url: string
-  document_files: { name: string; mime: string; url: string }[]
   code: string
   name: string
   type: string
@@ -55,15 +50,10 @@ export class RetrieveDocumentUseCase {
       documentFiles.push({
         name: documentFile.document,
         mime: documentFile.document_mime,
-        url: (await getFile(documentFile.document)) as string,
       })
     }
     return {
       _id: response._id,
-      cover: response.cover,
-      cover_mime: response.cover_mime,
-      cover_url: (await getFile(response.cover)) as string,
-      document_files: documentFiles,
       code: response.code,
       name: response.name,
       type: response.type,

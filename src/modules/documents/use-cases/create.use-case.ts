@@ -1,9 +1,8 @@
-import { type IObjClean, tokenGenerate } from '@point-hub/express-utils'
+import { type IObjClean } from '@point-hub/express-utils'
 import type { ISchemaValidation } from '@point-hub/papi'
 
 import type { IAuth } from '@/modules/users/interface'
 import type { IUniqueValidation } from '@/utils/unique-validation'
-import { uploadFile } from '@/utils/upload'
 
 import { DocumentEntity } from '../entity'
 import type { ICreateDocumentRepository } from '../repositories/create.repository'
@@ -59,14 +58,6 @@ export class CreateDocumentUseCase {
     await deps.uniqueValidation.handle('documents', { code: { $regex: input.data.code, $options: 'i' } })
     await deps.schemaValidation(input.data, createValidation)
     // 2. define entity
-    const mimeTypesMap = {
-      'image/jpeg': 'jpg',
-      'image/jpg': 'jpg',
-      'image/png': 'png',
-      'image/gif': 'gif',
-      'application/pdf': 'pdf',
-    }
-
     const documentEntity = new DocumentEntity({
       code: input.data.code,
       name: input.data.name,
@@ -85,29 +76,6 @@ export class CreateDocumentUseCase {
       },
       created_at: new Date(),
     })
-    const coverFile = input.files.find((f) => f.fieldname === 'cover')
-    if (coverFile) {
-      const coverMimeType = coverFile.mimetype
-      const cover = `cover-${tokenGenerate()}.${mimeTypesMap[coverFile.mimetype as unknown as keyof typeof mimeTypesMap]}`
-      documentEntity.data.cover = cover
-      documentEntity.data.cover_mime = coverMimeType
-      await uploadFile(`${cover}`, coverFile.buffer)
-    }
-
-    const documentFiles = input.files.filter((f) => f.fieldname === 'document_files[]')
-    documentEntity.data.document_files = []
-    if (documentFiles && documentFiles.length > 0) {
-      for (const documentFile of documentFiles) {
-        const documentMimeType = documentFile.mimetype
-        const document = `document-${tokenGenerate()}.${mimeTypesMap[documentFile.mimetype as unknown as keyof typeof mimeTypesMap]}`
-        documentEntity.data.document_files.push({
-          document: document,
-          document_mime: documentMimeType,
-        })
-
-        await uploadFile(`${document}`, documentFile.buffer)
-      }
-    }
     documentEntity.data = deps.objClean(documentEntity.data)
 
     // 3. database operation
