@@ -8,6 +8,7 @@ export interface IRetrieveAllOwnerOutput {
   data: IRetrieveOwnerOutput[]
   pagination: IPagination
 }
+
 export interface IRetrieveAllOwnerRepository {
   handle(query: IQuery): Promise<IRetrieveAllOwnerOutput>
 }

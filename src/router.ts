@@ -3,6 +3,8 @@ import express, { type Express, type Request, type Response } from 'express'
 import type { IBaseAppInput } from './app'
 import documentRouter from './modules/documents/router'
 import ownerRouter from './modules/owners/router'
+import permissionRouter from './modules/permissions/router'
+import roleRouter from './modules/roles/router'
 import userRouter from './modules/users/router'
 import authRouter from './modules/users/router-auth'
 import vaultRouter from './modules/vaults/router'
@@ -16,6 +18,8 @@ export default async function (baseRouterInput: IBaseAppInput) {
    * <modules>/router.ts
    */
   app.use('/v1/users', await userRouter(baseRouterInput))
+  app.use('/v1/roles', await roleRouter(baseRouterInput))
+  app.use('/v1/permissions', await permissionRouter(baseRouterInput))
   app.use('/v1/auth', await authRouter(baseRouterInput))
   app.use('/v1/owners', await ownerRouter(baseRouterInput))
   app.use('/v1/vaults', await vaultRouter(baseRouterInput))
